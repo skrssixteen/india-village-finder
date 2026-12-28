@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>India Village Finder</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #181c2e;
+      --muted: #5a6178;
+      --border: #e3e6f0;
+      --accent: #2c46d4;
+      --accent-hover: #2137b0;
+      --accent-soft: #eef1fd;
+      --ok: #137a47;
+      --ok-soft: #e8f7ee;
+      --err: #b42318;
+      --err-soft: #feeceb;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.75rem, 4vw, 2.3rem);
+      letter-spacing: -0.025em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(24, 28, 46, 0.04);
+    }
+
+    .search-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .search-grid { grid-template-columns: 1fr; }
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.96rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 8px 14px;
+      font-size: 0.86rem;
+    }
+    .btn-secondary:hover { background: #dfe5fc; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .chip {
+      background: #f1f3f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 500;
+      font-size: 0.82rem;
+    }
+    .chip:hover {
+      background: var(--accent-soft);
+      border-color: #c8d2fa;
+      color: var(--accent);
+    }
+
+    .status {
+      margin: 18px 0 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .status.show { display: block; }
+    .status.info { background: var(--accent-soft); color: var(--accent); }
+    .status.error { background: var(--err-soft); color: var(--err); }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 28px 0 12px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .result-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .result-title h3 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .meta {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.89rem;
+      color: var(--muted);
+    }
+    .meta li {
+      margin: 4px 0;
+    }
+    .meta strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .links a {
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .links a:hover { background: #dfe5fc; }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>India Village Finder</h1>
+      <p>Search any village, town, or post office across India by name or 6-digit PIN code.</p>
+    </header>
+
+    <div class="card">
+      <form id="search-form" class="search-grid">
+        <input id="query" type="text" placeholder="Village name or 6-digit PIN (e.g. Nalanda or 803111)" required />
+        <input id="state" type="text" placeholder="State (optional)" />
+        <input id="district" type="text" placeholder="District (optional)" />
+        <button id="search-btn" class="btn-primary" type="submit">Search</button>
+      </form>
+
+      <div class="chips">
+        <span>Try:</span>
+        <button type="button" class="chip" data-q="Nalanda" data-s="Bihar">Nalanda, Bihar</button>
+        <button type="button" class="chip" data-q="803111">PIN 803111</button>
+        <button type="button" class="chip" data-q="Mawlynnong" data-s="Meghalaya">Mawlynnong, Meghalaya</button>
+        <button type="button" class="chip" data-q="560001">PIN 560001</button>
+      </div>
+
+      <div id="status" class="status"></div>
+    </div>
+
+    <div id="results-area"></div>
+
+    <footer>
+      Powered by <a href="https://api.postalpincode.in/" target="_blank" rel="noopener">India Post API</a> &amp;
+      <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap Nominatim</a> ·
+      <a href="https://github.com/skrssixteen/india-village-finder" target="_blank" rel="noopener">GitHub Repo</a> ·
+      <a href="https://github.com/skrssixteen/india-village-finder/releases/tag/v1.0.0" target="_blank" rel="noopener">v1.0.0 Release</a>
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById("search-form");
+    const queryInput = document.getElementById("query");
+    const stateInput = document.getElementById("state");
+    const districtInput = document.getElementById("district");
+    const searchBtn = document.getElementById("search-btn");
+    const statusBox = document.getElementById("status");
+    const resultsArea = document.getElementById("results-area");
+
+    let lastData = null;
+
+    function setStatus(message, type = "info") {
+      statusBox.textContent = message;
+      statusBox.className = `status show ${type}`;
+    }
+
+    function clearStatus() {
+      statusBox.className = "status";
+      statusBox.textContent = "";
+    }
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function fetchIndiaPost(query, isPin, stateFilter, districtFilter) {
+      const endpoint = isPin ? "pincode" : "postoffice";
+      const url = `https://api.postalpincode.in/${endpoint}/${encodeURIComponent(query)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`India Post HTTP ${res.status}`);
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length || data[0].Status !== "Success") return [];
+
+      const sFilter = stateFilter.toLowerCase();
+      const dFilter = districtFilter.toLowerCase();
+      return (data[0].PostOffice || []).filter((po) => {
+        if (sFilter && !(po.State || "").toLowerCase().includes(sFilter)) return false;
+        if (dFilter && !(po.District || "").toLowerCase().includes(dFilter)) return false;
+        return true;
+      }).slice(0, 20);
+    }
+
+    async function fetchNominatim(geoQuery) {
+      const params = new URLSearchParams({
+        q: geoQuery,
+        format: "jsonv2",
+        addressdetails: "1",
+        countrycodes: "in",
+        limit: "5"
+      });
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`);
+      if (!res.ok) throw new Error(`OpenStreetMap HTTP ${res.status}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      if (!lastData) return;
+      downloadFile(
+        `village-details-${lastData.query.replace(/\s+/g, "-")}.json`,
+        JSON.stringify(lastData, null, 2),
+        "application/json"
+      );
+    }
+
+    function exportCSV() {
+      if (!lastData || !lastData.postOffices.length) return;
+      const cols = ["Name", "Pincode", "Block", "District", "State", "Division", "Region", "Circle", "BranchType", "DeliveryStatus"];
+      const rows = [cols.join(",")];
+      for (const po of lastData.postOffices) {
+        rows.push(cols.map((c) => `"${String(po[c] || "").replace(/"/g, '""')}"`).join(","));
+      }
+      downloadFile(
+        `village-details-${lastData.query.replace(/\s+/g, "-")}.csv`,
+        rows.join("\n"),
+        "text/csv;charset=utf-8"
+      );
+    }
+
+    function renderResults(data) {
+      const { postOffices, locations } = data;
+      let html = "";
+
+      html += `
+        <div class="section-head">
+          <h2>Postal &amp; Administrative Details (${postOffices.length})</h2>
+          ${postOffices.length ? `
+            <div class="actions">
+              <button type="button" class="btn-secondary" id="btn-csv">Export CSV</button>
+              <button type="button" class="btn-secondary" id="btn-json">Export JSON</button>
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      if (postOffices.length) {
+        html += `<div class="results-grid">`;
+        for (const po of postOffices) {
+          html += `
+            <div class="result-card">
+              <div class="result-title">
+                <h3>${esc(po.Name)}</h3>
+                <span class="badge">${esc(po.Pincode)}</span>
+              </div>
+              <ul class="meta">
+                <li><strong>Block:</strong> ${esc(po.Block || "N/A")}</li>
+                <li><strong>District:</strong> ${esc(po.District || "N/A")}</li>
+                <li><strong>State:</strong> ${esc(po.State || "N/A")}</li>
+                <li><strong>Division:</strong> ${esc(po.Division || "N/A")}</li>
+                <li><strong>Region:</strong> ${esc(po.Region || "N/A")}</li>
+                <li><strong>Circle:</strong> ${esc(po.Circle || "N/A")}</li>
+                <li><strong>Branch:</strong> ${esc(po.BranchType || "N/A")} · ${esc(po.DeliveryStatus || "N/A")}</li>
+              </ul>
+            </div>
+          `;
+        }
+        html += `</div>`;
+      } else {
+        html += `<div class="card" style="color: var(--muted);">No matching India Post records found.</div>`;
+      }
+
+      html += `<div class="section-head"><h2>Geographic Coordinates (${locations.length})</h2></div>`;
+      if (locations.length) {
+        html += `<div class="results-grid">`;
+        for (const loc of locations) {
+          const gmaps = `https://www.google.com/maps?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lon)}`;
+          const osm = loc.osm_type && loc.osm_id
+            ? `https://www.openstreetmap.org/${encodeURIComponent(loc.osm_type)}/${encodeURIComponent(loc.osm_id)}`
+            : "";
+          html += `
+            <div class="result-card">
+              <div class="result-title">
+                <h3>${esc((loc.display_name || "").split(",")[0] || "Location")}</h3>
+                <span class="badge ok">${esc(loc.type || "place")}</span>
+              </div>
+              <ul class="meta">
+                <li>${esc(loc.display_name)}</li>
+                <li><strong>Lat/Lon:</strong> ${esc(loc.lat)}, ${esc(loc.lon)}</li>
+              </ul>
+              <div class="links">
+                <a href="${gmaps}" target="_blank" rel="noopener">Google Maps</a>
+                ${osm ? `<a href="${osm}" target="_blank" rel="noopener">OpenStreetMap</a>` : ""}
+              </div>
+            </div>
+          `;
+        }
+        html += `</div>`;
+      } else {
+        html += `<div class="card" style="color: var(--muted);">No matching map coordinates found.</div>`;
+      }
+
+      resultsArea.innerHTML = html;
+      const csvBtn = document.getElementById("btn-csv");
+      const jsonBtn = document.getElementById("btn-json");
+      if (csvBtn) csvBtn.addEventListener("click", exportCSV);
+      if (jsonBtn) jsonBtn.addEventListener("click", exportJSON);
+    }
+
+    async function runSearch(query, state, district) {
+      const q = query.trim();
+      if (!q) return;
+      const isPin = /^\d{6}$/.test(q);
+      searchBtn.disabled = true;
+      setStatus(`Searching for "${q}"...`, "info");
+      resultsArea.innerHTML = "";
+
+      const errors = [];
+      let postOffices = [];
+      let locations = [];
+
+      try {
+        postOffices = await fetchIndiaPost(q, isPin, state.trim(), district.trim());
+      } catch (err) {
+        errors.push(`India Post: ${err.message}`);
+      }
+
+      const geoParts = [];
+      if (isPin && postOffices.length) {
+        geoParts.push(postOffices[0].Name, postOffices[0].District, postOffices[0].State);
+      } else {
+        geoParts.push(q);
+        if (district.trim()) geoParts.push(district.trim());
+        if (state.trim()) geoParts.push(state.trim());
+      }
+      geoParts.push("India");
+
+      try {
+        locations = await fetchNominatim(geoParts.filter(Boolean).join(", "));
+      } catch (err) {
+        errors.push(`OpenStreetMap: ${err.message}`);
+      }
+
+      lastData = { query: q, queryType: isPin ? "pincode" : "name", postOffices, locations };
+      renderResults(lastData);
+
+      if (errors.length) {
+        setStatus(`Completed with warning: ${errors.join(" | ")}`, "error");
+      } else {
+        clearStatus();
+      }
+      searchBtn.disabled = false;
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runSearch(queryInput.value, stateInput.value, districtInput.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        queryInput.value = chip.dataset.q || "";
+        stateInput.value = chip.dataset.s || "";
+        districtInput.value = "";
+        runSearch(queryInput.value, stateInput.value, "");
+      });
+    });
+  </script>
+</body>
+</html>
